@@ -462,13 +462,7 @@ make generate
 
 ### Migration Table
 
-golang-migrate creates a `schema_migrations` table to track applied migrations. This table should be excluded from skimatik generation:
-
-```yaml
-# skimatik.yaml
-exclude:
-  - "schema_migrations"
-```
+golang-migrate creates a `schema_migrations` table to track applied migrations. This table is automatically skipped by skimatik since it doesn't have a UUID primary key.
 
 ## Example: Complete Feature Addition
 
@@ -535,6 +529,6 @@ make generate
 
 ## Next Steps
 
-- Review the [Quick Start](quick-start.md) guide for initial setup
-- See [Configuration Reference](configuration-reference.md) for skimatik options
+- Review the [Quick Start](quick-start) guide for initial setup
+- See [Configuration Reference](configuration-reference) for skimatik options
 - Check the [example application](../example-app) for a complete implementation
