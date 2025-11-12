@@ -89,14 +89,26 @@ curl http://localhost:8080/health
 ```go
 // Generated repository with shared utilities
 type UsersRepository struct {
-    db *pgxkit.DB
+    db             *pgxkit.DB
+    GenerateIdFunc func() uuid.UUID
+}
+
+func NewUsersRepository(db *pgxkit.DB, idGen func() uuid.UUID) *UsersRepository {
+    if idGen == nil {
+        idGen = UUIDv7
+    }
+    return &UsersRepository{
+        db:             db,
+        generateIdFunc: idGen,
+    }
 }
 
 func (r *UsersRepository) Create(ctx context.Context, params CreateUsersParams) (*Users, error) {
-    query := `INSERT INTO users (name, email) VALUES ($1, $2) RETURNING ...`
-    
+    id := r.GenerateIdFunc()
+    query := `INSERT INTO users (id, name, email) VALUES ($1, $2, $3) RETURNING ...`
+
     // Using shared database utilities
-    row := ExecuteQueryRow(ctx, r.db, "create", "Users", query, params.Name, params.Email)
+    row := ExecuteQueryRow(ctx, r.db, "create", "Users", query, id, params.Name, params.Email)
     var user Users
     err := row.Scan(&user.Id, &user.Name, &user.Email, &user.CreatedAt)
     return &user, HandleQueryRowError("create", "Users", err)
@@ -188,7 +200,8 @@ func (s *APIServer) handleListUsers(w http.ResponseWriter, r *http.Request) {
 
 ### 1. **Direct Repository Usage**
 ```go
-userRepo := repositories.NewUsersRepository(conn)
+// UUID v7 generator set automatically (pass nil)
+userRepo := repositories.NewUsersRepository(conn, nil)
 user, err := userRepo.Create(ctx, params)
 ```
 
@@ -200,7 +213,7 @@ type UserRepository struct {
 
 func NewUserRepository(db *pgxkit.DB) *UserRepository {
     return &UserRepository{
-        UsersRepository: repositories.NewUsersRepository(db),
+        UsersRepository: repositories.NewUsersRepository(db, nil),
     }
 }
 
@@ -268,7 +281,7 @@ type UserService struct {
 
 func NewUserService(db *pgxkit.DB) UserManager {
     return &UserService{
-        UsersRepository: repositories.NewUsersRepository(db),
+        UsersRepository: repositories.NewUsersRepository(db, nil),
     }
 }
 
